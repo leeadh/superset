@@ -103,6 +103,10 @@ def test_init_app_applies_talisman_when_enabled() -> None:
     mock_app.debug = False
     talisman_config = {"content_security_policy": {"default-src": ["'self'"]}}
     mock_app.config = {
+        "ENABLE_CORS": False,
+        "ENABLE_PROXY_FIX": False,
+        "ENABLE_CHUNK_ENCODING": False,
+        "UPLOAD_FOLDER": "",
         "TALISMAN_ENABLED": True,
         "TALISMAN_CONFIG": talisman_config,
         "TALISMAN_DEV_CONFIG": {},
@@ -131,6 +135,10 @@ def test_init_app_skips_talisman_when_disabled() -> None:
     mock_app = MagicMock()
     mock_app.debug = False
     mock_app.config = {
+        "ENABLE_CORS": False,
+        "ENABLE_PROXY_FIX": False,
+        "ENABLE_CHUNK_ENCODING": False,
+        "UPLOAD_FOLDER": "",
         "TALISMAN_ENABLED": False,
         "TALISMAN_CONFIG": {"content_security_policy": {"default-src": ["'self'"]}},
         "TALISMAN_DEV_CONFIG": {},
@@ -162,6 +170,10 @@ def test_init_app_uses_dev_config_in_debug_mode() -> None:
         }
     }
     mock_app.config = {
+        "ENABLE_CORS": False,
+        "ENABLE_PROXY_FIX": False,
+        "ENABLE_CHUNK_ENCODING": False,
+        "UPLOAD_FOLDER": "",
         "TALISMAN_ENABLED": True,
         "TALISMAN_CONFIG": {"content_security_policy": {"default-src": ["'self'"]}},
         "TALISMAN_DEV_CONFIG": dev_config,
