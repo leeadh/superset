@@ -29,6 +29,13 @@ EMPTY_STRING = "<empty string>"
 
 CHANGE_ME_SECRET_KEY = "CHANGE_ME_TO_A_COMPLEX_RANDOM_SECRET"  # noqa: S105
 
+# Blocklist of known-insecure SECRET_KEYs that must never be used in production.
+# Includes the placeholder above and the old default key from CVE-2023-27524.
+KNOWN_INSECURE_SECRET_KEYS: set[str] = {  # noqa: S105
+    CHANGE_ME_SECRET_KEY,
+    "\x02\x01thisismyscretkey\x01\x02\\e\\y\\y\\h",
+}
+
 # UUID for the examples database
 EXAMPLES_DB_UUID = "a2dc77af-e654-49bb-b321-40f6b559a1ee"
 

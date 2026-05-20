@@ -18,9 +18,14 @@
 import os
 from unittest.mock import MagicMock, patch
 
+import pytest
 from sqlalchemy.exc import OperationalError
 
 from superset.app import AppRootMiddleware, create_app, SupersetApp
+from superset.constants import (
+    CHANGE_ME_SECRET_KEY,
+    KNOWN_INSECURE_SECRET_KEYS,
+)
 from superset.initialization import SupersetAppInitializer
 
 
@@ -257,3 +262,55 @@ class TestCreateAppRoot:
 
         assert isinstance(app.wsgi_app, AppRootMiddleware)
         assert app.wsgi_app.app_root == "/from-param"
+
+
+class TestCheckSecretKey:
+    """Tests for check_secret_key blocklist enforcement (CVE-2023-27524)."""
+
+    def _make_initializer(
+        self, secret_key: str, debug: bool = False, testing: bool = False
+    ) -> SupersetAppInitializer:
+        mock_app = MagicMock()
+        mock_app.debug = debug
+        mock_app.config = {"SECRET_KEY": secret_key, "TESTING": testing}
+        return SupersetAppInitializer(mock_app)
+
+    @patch("superset.initialization.is_test", return_value=False)
+    def test_exits_with_default_placeholder_key(self, mock_is_test: MagicMock) -> None:
+        initializer = self._make_initializer(CHANGE_ME_SECRET_KEY)
+        with pytest.raises(SystemExit):
+            initializer.check_secret_key()
+
+    @patch("superset.initialization.is_test", return_value=False)
+    def test_exits_with_old_cve_key(self, mock_is_test: MagicMock) -> None:
+        old_cve_key = "\x02\x01thisismyscretkey\x01\x02\\e\\y\\y\\h"
+        assert old_cve_key in KNOWN_INSECURE_SECRET_KEYS
+        initializer = self._make_initializer(old_cve_key)
+        with pytest.raises(SystemExit):
+            initializer.check_secret_key()
+
+    @patch("superset.initialization.is_test", return_value=False)
+    def test_allows_secure_custom_key(self, mock_is_test: MagicMock) -> None:
+        initializer = self._make_initializer("a-very-secure-random-secret-key-42")
+        initializer.check_secret_key()
+
+    @patch("superset.initialization.is_test", return_value=False)
+    def test_warns_but_allows_insecure_key_in_debug_mode(
+        self, mock_is_test: MagicMock
+    ) -> None:
+        initializer = self._make_initializer(CHANGE_ME_SECRET_KEY, debug=True)
+        initializer.check_secret_key()
+
+    @patch("superset.initialization.is_test", return_value=False)
+    def test_warns_but_allows_insecure_key_in_testing_mode(
+        self, mock_is_test: MagicMock
+    ) -> None:
+        initializer = self._make_initializer(CHANGE_ME_SECRET_KEY, testing=True)
+        initializer.check_secret_key()
+
+    @patch("superset.initialization.is_test", return_value=True)
+    def test_warns_but_allows_insecure_key_when_is_test(
+        self, mock_is_test: MagicMock
+    ) -> None:
+        initializer = self._make_initializer(CHANGE_ME_SECRET_KEY)
+        initializer.check_secret_key()
