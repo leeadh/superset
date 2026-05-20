@@ -14,7 +14,8 @@
 # KIND, either express or implied.  See the License for the
 # specific language governing permissions and limitations
 # under the License.
-import werkzeug
+from importlib.metadata import version
+
 from packaging.version import Version
 
 
@@ -22,7 +23,7 @@ def test_werkzeug_version_mitigates_cve_2024_34069() -> None:
     """Verify that the installed werkzeug version is not vulnerable to
     CVE-2024-34069 (debugger RCE). The fix was released in werkzeug 3.0.6.
     """
-    installed = Version(werkzeug.__version__)
+    installed = Version(version("werkzeug"))
     assert installed >= Version("3.0.6"), (
         f"werkzeug {installed} is vulnerable to CVE-2024-34069; upgrade to >=3.0.6"
     )
