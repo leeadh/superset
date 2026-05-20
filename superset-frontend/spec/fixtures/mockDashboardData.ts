@@ -16,13 +16,23 @@
  * specific language governing permissions and limitations
  * under the License.
  */
+import { JsonObject } from '@superset-ui/core';
 import { dashboardLayout } from './mockDashboardLayout';
 
-// mock the object to be posted to save_dash or copy_dash API
-export default {
+interface MockDashboardData {
+  css: string;
+  dashboard_title: string;
+  default_filters: JsonObject;
+  expanded_slices: JsonObject;
+  positions: typeof dashboardLayout.present;
+}
+
+const mockDashboardData: MockDashboardData = {
   css: '',
   dashboard_title: 'Test 1',
   default_filters: {},
   expanded_slices: {},
   positions: dashboardLayout.present,
 };
+
+export default mockDashboardData;

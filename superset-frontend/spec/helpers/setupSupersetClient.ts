@@ -16,23 +16,15 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-import { user } from 'src/SqlLab/fixtures';
-import dashboardInfo from './mockDashboardInfo';
+import fetchMock from 'fetch-mock';
+// https://jestjs.io/docs/jest-object#jestmockmodulename-factory-options
+// in order to mock modules in test case, so avoid absolute import module
+import { SupersetClient } from '../../packages/superset-ui-core/src/connection';
 
-export default {
-  active: true,
-  creation_method: 'dashboards',
-  crontab: '0 12 * * 1',
-  dashboard: dashboardInfo.id,
-  name: 'Weekly Report',
-  owners: [user.userId],
-  recipients: [
-    {
-      recipient_config_json: {
-        target: user.email,
-      },
-      type: 'Email',
-    },
-  ],
-  type: 'Report',
-};
+export default function setupSupersetClient(): void {
+  // The following is needed to mock out SupersetClient requests
+  // including CSRF authentication and initialization
+  global.FormData = window.FormData; // used by SupersetClient
+  fetchMock.get('glob:*/api/v1/security/csrf_token/*', { result: '1234' });
+  SupersetClient.configure({ protocol: 'http:', host: 'localhost' }).init();
+}
