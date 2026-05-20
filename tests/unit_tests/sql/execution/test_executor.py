@@ -329,6 +329,67 @@ def test_execute_disallowed_functions(
     assert "Disallowed SQL functions" in result.error_message
 
 
+def test_execute_disallowed_functions_case_variation(
+    mocker: MockerFixture, database: Database, app_context: None
+) -> None:
+    """Test that case variations of disallowed functions are blocked."""
+    mocker.patch.dict(
+        current_app.config,
+        {
+            "SQL_QUERY_MUTATOR": None,
+            "SQLLAB_TIMEOUT": 30,
+            "DISALLOWED_SQL_FUNCTIONS": {"sqlite": {"LOAD_EXTENSION"}},
+        },
+    )
+
+    result = database.execute("SELECT load_extension('malicious.so')")
+
+    assert result.status == QueryStatus.FAILED
+    assert result.error_message is not None
+    assert "Disallowed SQL functions" in result.error_message
+
+
+def test_execute_disallowed_functions_nested_call(
+    mocker: MockerFixture, database: Database, app_context: None
+) -> None:
+    """Test that nested disallowed function calls are blocked."""
+    mocker.patch.dict(
+        current_app.config,
+        {
+            "SQL_QUERY_MUTATOR": None,
+            "SQLLAB_TIMEOUT": 30,
+            "DISALLOWED_SQL_FUNCTIONS": {"sqlite": {"LOAD_EXTENSION"}},
+        },
+    )
+
+    result = database.execute("SELECT UPPER(LOAD_EXTENSION('malicious.so'))")
+
+    assert result.status == QueryStatus.FAILED
+    assert result.error_message is not None
+    assert "Disallowed SQL functions" in result.error_message
+
+
+def test_execute_disallowed_functions_no_false_positive(
+    mocker: MockerFixture, database: Database, app_context: None
+) -> None:
+    """Test that function names in string literals do not trigger false positives."""
+    mock_query_execution(mocker, database, return_data=[("x",)], column_names=["val"])
+    mocker.patch.dict(
+        current_app.config,
+        {
+            "SQL_QUERY_MUTATOR": None,
+            "SQLLAB_TIMEOUT": 30,
+            "SQL_MAX_ROW": None,
+            "DISALLOWED_SQL_FUNCTIONS": {"sqlite": {"LOAD_EXTENSION"}},
+            "QUERY_LOGGER": None,
+        },
+    )
+
+    result = database.execute("SELECT 'LOAD_EXTENSION' AS func_name")
+
+    assert result.status == QueryStatus.SUCCESS
+
+
 def test_execute_allowed_functions(
     mocker: MockerFixture, database: Database, app_context: None
 ) -> None:

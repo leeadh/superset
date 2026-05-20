@@ -1772,6 +1772,7 @@ DISALLOWED_SQL_FUNCTIONS: dict[str, set[str]] = {
         "pg_read_file",
         "pg_ls_dir",
         "pg_read_binary_file",
+        "pg_stat_file",
         # XML functions that can execute SQL
         "database_to_xml",
         "database_to_xmlschema",
@@ -1781,9 +1782,17 @@ DISALLOWED_SQL_FUNCTIONS: dict[str, set[str]] = {
         "table_to_xml_and_xmlschema",
         "query_to_xml_and_xmlschema",
         "table_to_xmlschema",
-        # Other potentially dangerous functions
+        # Command execution and process control
         "pg_sleep",
         "pg_terminate_backend",
+        "pg_cancel_backend",
+        "pg_reload_conf",
+        # Copy and large object functions
+        "lo_import",
+        "lo_export",
+        # Extension management
+        "pg_advisory_lock",
+        "pg_try_advisory_lock",
     },
     # MySQL functions and variables that could reveal sensitive information
     "mysql": {
@@ -1800,6 +1809,9 @@ DISALLOWED_SQL_FUNCTIONS: dict[str, set[str]] = {
         "sleep",
         "benchmark",
         "kill",
+        # Additional dangerous functions
+        "sys_exec",
+        "sys_eval",
     },
     # SQLite functions that could reveal sensitive information
     "sqlite": {
@@ -1809,6 +1821,7 @@ DISALLOWED_SQL_FUNCTIONS: dict[str, set[str]] = {
         "sqlite_compileoption_used",
         "sqlite_compileoption_get",
         "load_extension",
+        "fts3_tokenizer",
     },
     # Microsoft SQL Server functions
     "mssql": {
@@ -1825,11 +1838,15 @@ DISALLOWED_SQL_FUNCTIONS: dict[str, set[str]] = {
         "xp_regread",
         "xp_fileexist",
         "xp_dirtree",
+        "xp_servicecontrol",
+        "xp_subdirs",
         "serverproperty",
         "is_srvrolemember",
         "has_dbaccess",
         "fn_virtualfilestats",
         "fn_servershareddrives",
+        "openrowset",
+        "opendatasource",
     },
     # Clickhouse functions
     "clickhouse": {
@@ -1844,6 +1861,8 @@ DISALLOWED_SQL_FUNCTIONS: dict[str, set[str]] = {
         "getOSInformation",
         "getMacro",
         "getSetting",
+        "file",
+        "s3",
     },
 }
 

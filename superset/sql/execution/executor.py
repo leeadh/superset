@@ -678,7 +678,11 @@ class SQLExecutor:
 
     def _check_disallowed_functions(self, script: SQLScript) -> set[str] | None:
         """
-        Check for disallowed SQL functions.
+        Check for disallowed SQL functions using AST-based detection.
+
+        Uses the SQLScript's AST parsing to accurately identify function calls,
+        avoiding false positives from substring matching and preventing bypass
+        via case manipulation or Unicode homoglyph substitution.
 
         :param script: Parsed SQL script
         :returns: Set of disallowed functions found, or None if none found
@@ -686,20 +690,11 @@ class SQLExecutor:
         disallowed_config = app.config.get("DISALLOWED_SQL_FUNCTIONS", {})
         engine_name = self.database.db_engine_spec.engine
 
-        # Get disallowed functions for this engine
         engine_disallowed = disallowed_config.get(engine_name, set())
         if not engine_disallowed:
             return None
 
-        # Check each statement for disallowed functions
-        found = set()
-        for statement in script.statements:
-            # Use the statement's AST to check for function calls
-            statement_str = str(statement).upper()
-            for func in engine_disallowed:
-                if func.upper() in statement_str:
-                    found.add(func)
-
+        found = script.get_functions_present(engine_disallowed)
         return found if found else None
 
     def _check_disallowed_tables(self, script: SQLScript) -> set[str] | None:
