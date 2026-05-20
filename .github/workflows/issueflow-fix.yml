@@ -1,0 +1,44 @@
+# Trigger Devin to fix an issue when the "devin-fix" label is added.
+# Human-in-the-loop: an engineer adds the label after reviewing triage results.
+# Uses the same issueflow package as the CLI — full pipeline with PR tracking
+# and status comments.
+
+name: IssueFlow — Auto-Fix
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  fix:
+    if: github.event.label.name == 'devin-fix'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout IssueFlow
+        uses: actions/checkout@v4
+        with:
+          repository: leeadh/devin_assignment
+          token: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          path: issueflow-src
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install IssueFlow
+        run: pip install -r issueflow-src/requirements.txt
+
+      - name: Fix issue
+        env:
+          DEVIN_API_KEY: ${{ secrets.DEVIN_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          GITHUB_REPO: ${{ github.repository }}
+        working-directory: issueflow-src
+        run: |
+          python -m issueflow fix \
+            --issue ${{ github.event.issue.number }} \
+            --max-acu 10

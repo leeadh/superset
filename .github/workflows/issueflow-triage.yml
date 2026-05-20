@@ -1,0 +1,44 @@
+# Trigger IssueFlow triage when the "triage-me" label is added to an issue.
+# Uses the same issueflow package as the CLI — full pipeline with labels,
+# triage report, and optional auto-fix.
+
+name: IssueFlow — Auto-Triage
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  triage:
+    if: github.event.label.name == 'triage-me'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout IssueFlow
+        uses: actions/checkout@v4
+        with:
+          repository: leeadh/devin_assignment
+          token: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          path: issueflow-src
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install IssueFlow
+        run: pip install -r issueflow-src/requirements.txt
+
+      - name: Triage issue
+        env:
+          DEVIN_API_KEY: ${{ secrets.DEVIN_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          GITHUB_REPO: ${{ github.repository }}
+        working-directory: issueflow-src
+        run: |
+          python -m issueflow triage \
+            --issue ${{ github.event.issue.number }} \
+            --auto-fix \
+            --min-confidence 0.7
