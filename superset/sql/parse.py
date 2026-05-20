@@ -21,6 +21,7 @@ import copy
 import enum
 import logging
 import re
+import unicodedata
 import urllib.parse
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -454,6 +455,15 @@ class BaseSQLStatement(Generic[InternalRepresentation]):
         """
         raise NotImplementedError()
 
+    def get_functions_present(self, functions: set[str]) -> set[str]:
+        """
+        Return the subset of disallowed functions found in the statement.
+
+        :param functions: Set of function names to check for (case-insensitive)
+        :return: Set of matched disallowed function names
+        """
+        raise NotImplementedError()
+
     def check_tables_present(self, tables: set[str]) -> bool:
         """
         Check if any of the given tables are present in the statement.
@@ -760,6 +770,22 @@ class SQLStatement(BaseSQLStatement[exp.Expression]):
 
         return SQLStatement(ast=optimized, engine=self.engine)
 
+    def _get_present_function_names(self) -> set[str]:
+        """
+        Extract all function names from the AST, normalized via NFKC.
+
+        :return: Set of uppercase NFKC-normalized function names in the statement
+        """
+        present: set[str] = set()
+        for function in self._parsed.find_all(exp.Func):
+            name = (
+                function.sql_name()
+                if function.sql_name() != "ANONYMOUS"
+                else function.name.upper()
+            )
+            present.add(unicodedata.normalize("NFKC", name).upper())
+        return present
+
     def check_functions_present(self, functions: set[str]) -> bool:
         """
         Check if any of the given functions are present in the script.
@@ -767,15 +793,24 @@ class SQLStatement(BaseSQLStatement[exp.Expression]):
         :param functions: List of functions to check for
         :return: True if any of the functions are present
         """
-        present = {
-            (
-                function.sql_name()
-                if function.sql_name() != "ANONYMOUS"
-                else function.name.upper()
-            )
-            for function in self._parsed.find_all(exp.Func)
+        present = self._get_present_function_names()
+        return any(
+            unicodedata.normalize("NFKC", func).upper() in present for func in functions
+        )
+
+    def get_functions_present(self, functions: set[str]) -> set[str]:
+        """
+        Return the subset of disallowed functions found in the statement.
+
+        :param functions: Set of function names to check for (case-insensitive)
+        :return: Set of matched disallowed function names
+        """
+        present = self._get_present_function_names()
+        return {
+            func
+            for func in functions
+            if unicodedata.normalize("NFKC", func).upper() in present
         }
-        return any(function.upper() in present for function in functions)
 
     def check_tables_present(self, tables: set[str]) -> bool:
         """
@@ -1193,6 +1228,16 @@ class KustoKQLStatement(BaseSQLStatement[str]):
         logger.warning("Kusto KQL doesn't support checking for functions present.")
         return False
 
+    def get_functions_present(self, functions: set[str]) -> set[str]:
+        """
+        Return the subset of disallowed functions found in the statement.
+
+        :param functions: Set of function names to check for (case-insensitive)
+        :return: Set of matched disallowed function names (empty for KQL)
+        """
+        logger.warning("Kusto KQL doesn't support checking for functions present.")
+        return set()
+
     def check_tables_present(self, tables: set[str]) -> bool:
         """
         Check if any of the given tables are present in the statement.
@@ -1343,6 +1388,18 @@ class SQLScript:
             statement.check_functions_present(functions)
             for statement in self.statements
         )
+
+    def get_functions_present(self, functions: set[str]) -> set[str]:
+        """
+        Return the subset of disallowed functions found across all statements.
+
+        :param functions: Set of function names to check for (case-insensitive)
+        :return: Set of matched disallowed function names
+        """
+        found: set[str] = set()
+        for statement in self.statements:
+            found.update(statement.get_functions_present(functions))
+        return found
 
     def check_tables_present(self, tables: set[str]) -> bool:
         """

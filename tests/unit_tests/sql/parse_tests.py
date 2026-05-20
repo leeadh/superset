@@ -2972,6 +2972,82 @@ def test_check_functions_present(sql: str, engine: str, expected: bool) -> None:
 @pytest.mark.parametrize(
     "sql, engine, expected",
     [
+        # Case variations should be detected
+        ("SELECT VERSION()", "postgresql", True),
+        ("SELECT version()", "postgresql", True),
+        ("SELECT Version()", "postgresql", True),
+        ("SELECT vErSiOn()", "postgresql", True),
+        # Nested function calls should be detected
+        (
+            "SELECT CONCAT(VERSION(), 'x')",
+            "postgresql",
+            True,
+        ),
+        (
+            "SELECT UPPER(query_to_xml('SELECT 1'))",
+            "postgresql",
+            True,
+        ),
+        # Function name as string literal should NOT trigger
+        ("SELECT 'version' FROM table1", "postgresql", False),
+        # Function name in column alias should NOT trigger
+        ("SELECT 1 AS version FROM table1", "postgresql", False),
+        # Multiple statements with disallowed function in one
+        (
+            "SELECT 1; SELECT VERSION()",
+            "postgresql",
+            True,
+        ),
+        # No disallowed functions
+        ("SELECT COUNT(*) FROM users", "postgresql", False),
+    ],
+)
+def test_check_functions_present_bypass_patterns(
+    sql: str, engine: str, expected: bool
+) -> None:
+    """
+    Test that check_functions_present handles bypass patterns correctly.
+    """
+    functions = {"version", "query_to_xml"}
+    assert SQLScript(sql, engine).check_functions_present(functions) == expected
+
+
+@pytest.mark.parametrize(
+    "sql, engine, expected",
+    [
+        # Single match
+        ("SELECT VERSION()", "postgresql", {"version"}),
+        # Multiple matches
+        (
+            "SELECT VERSION(), query_to_xml('SELECT 1')",
+            "postgresql",
+            {"version", "query_to_xml"},
+        ),
+        # No matches
+        ("SELECT COUNT(*) FROM users", "postgresql", set()),
+        # Case-insensitive matching
+        ("SELECT version()", "postgresql", {"version"}),
+        # Nested calls
+        (
+            "SELECT UPPER(VERSION())",
+            "postgresql",
+            {"version"},
+        ),
+        # KQL returns empty set
+        ("Table | limit 10", "kustokql", set()),
+    ],
+)
+def test_get_functions_present(sql: str, engine: str, expected: set[str]) -> None:
+    """
+    Test the get_functions_present method returns matched function names.
+    """
+    functions = {"version", "query_to_xml"}
+    assert SQLScript(sql, engine).get_functions_present(functions) == expected
+
+
+@pytest.mark.parametrize(
+    "sql, engine, expected",
+    [
         ("SELECT * FROM my_table", "postgresql", False),
         ("SELECT * FROM pg_stat_activity", "postgresql", True),
         ("SELECT * FROM PG_STAT_ACTIVITY", "postgresql", True),
