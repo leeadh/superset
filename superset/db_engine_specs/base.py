@@ -120,7 +120,7 @@ GenericDBException = Exception
 def convert_inspector_columns(cols: list[SQLAColumnType]) -> list[ResultSetColumnType]:
     result_set_columns: list[ResultSetColumnType] = []
     for col in cols:
-        result_set_columns.append({"column_name": col.get("name"), **col})  # type: ignore
+        result_set_columns.append({"column_name": col.get("name"), **col})
     return result_set_columns
 
 

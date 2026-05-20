@@ -367,7 +367,7 @@ class DatabricksDynamicBaseEngineSpec(BasicParametersMixin, DatabricksBaseEngine
         ],
     ) -> list[SupersetError]:
         errors: list[SupersetError] = []
-        if extra := json.loads(properties.get("extra")):  # type: ignore
+        if extra := json.loads(properties.get("extra")):
             engine_params = extra.get("engine_params", {})
             connect_args = engine_params.get("connect_args", {})
         parameters = {

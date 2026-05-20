@@ -3138,7 +3138,7 @@ class ExploreMixin:  # pylint: disable=too-many-public-methods
                     )
                     and col_advanced_data_type in ADVANCED_DATA_TYPES
                 ):
-                    values = eq if is_list_target else [eq]  # type: ignore
+                    values = eq if is_list_target else [eq]
                     bus_resp: AdvancedDataTypeResponse = ADVANCED_DATA_TYPES[
                         col_advanced_data_type
                     ].translate_type(

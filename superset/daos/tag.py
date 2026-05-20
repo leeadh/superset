@@ -374,7 +374,7 @@ class TagDAO(BaseDAO[Tag]):
             for object_type, object_id in tagged_objects_to_delete:
                 # delete objects that were removed
                 TagDAO.delete_tagged_object(
-                    object_type,  # type: ignore
+                    object_type,
                     object_id,
                     tag.name,
                 )

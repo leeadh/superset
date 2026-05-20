@@ -148,8 +148,8 @@ def _add_table_metrics(datasource: SqlaTable) -> None:
         metrics.append(SqlMetric(metric_name="sum__num", expression="SUM(%s)" % col))
 
     for col in columns:
-        if col.column_name == "ds":  # type: ignore
-            col.is_dttm = True  # type: ignore
+        if col.column_name == "ds":
+            col.is_dttm = True
             break
 
     datasource.columns = columns
