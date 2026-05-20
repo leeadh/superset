@@ -204,3 +204,36 @@ def test_load_examples_from_configs_defaults(
         force_data=False,
     )
     mock_command.run.assert_called_once()
+
+
+@patch("superset.examples.utils.ImportExamplesCommand")
+def test_load_configs_from_directory_uses_safe_yaml_loading(mock_command_cls):
+    """load_configs_from_directory() must use yaml.safe_load instead of yaml.load.
+
+    Using yaml.load with a non-safe Loader can allow arbitrary code execution
+    when deserializing untrusted YAML. The metadata file should only contain
+    simple key-value pairs, so SafeLoader (via yaml.safe_load) is sufficient.
+    """
+    from superset.examples.utils import load_configs_from_directory
+
+    mock_command = MagicMock()
+    mock_command_cls.return_value = mock_command
+
+    with TemporaryDirectory() as tmpdir:
+        root = Path(tmpdir)
+        (root / "metadata.yaml").write_text("type: dashboard\nversion: '1.0.0'\n")
+        (root / "dashboard.yaml").write_text("dashboard_title: Test\n")
+
+        with patch(
+            "superset.examples.utils.yaml.safe_load", wraps=yaml.safe_load
+        ) as mock_safe_load:
+            load_configs_from_directory(root)
+
+        mock_safe_load.assert_called_once()
+
+    # "type" key should be stripped from the metadata
+    call_args = mock_command_cls.call_args
+    contents = call_args[0][0]
+    loaded_meta = yaml.safe_load(contents["metadata.yaml"])
+    assert "type" not in loaded_meta
+    assert loaded_meta["version"] == "1.0.0"
