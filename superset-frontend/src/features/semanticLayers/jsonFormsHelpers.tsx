@@ -18,7 +18,11 @@
  */
 import { useEffect } from 'react';
 import { t } from '@apache-superset/core/translation';
-import { Spin, Select, Form } from 'antd';
+import {
+  Spin,
+  Form,
+  RawAntdSelect as Select,
+} from '@superset-ui/core/components';
 import { withJsonFormsControlProps } from '@jsonforms/react';
 import type {
   JsonSchema,

@@ -18,9 +18,15 @@
  */
 
 import { render } from '@superset-ui/core/spec';
-import { Spin } from '.';
+import { Spin, type SpinProps } from '.';
 
 test('renders spin with default props', () => {
   render(<Spin />);
+  expect(document.querySelector('.ant-spin')).toBeInTheDocument();
+});
+
+test('renders spin with SpinProps', () => {
+  const props: SpinProps = { spinning: true, size: 'large' };
+  render(<Spin {...props} />);
   expect(document.querySelector('.ant-spin')).toBeInTheDocument();
 });
