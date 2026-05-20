@@ -392,6 +392,7 @@
     "npm": "^10.8.1"
   },
   "overrides": {
+    "d3-color": "$d3-color",
     "core-js": "^3.38.1",
     "puppeteer": "^22.4.1",
     "remark-gfm": "^3.0.1",
