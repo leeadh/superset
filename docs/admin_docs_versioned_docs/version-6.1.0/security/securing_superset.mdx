@@ -108,13 +108,13 @@ While Superset's built-in database authentication is convenient, for production 
 
 ### **Content Security Policy (CSP) and Other Headers**
 
-Superset can use Flask-Talisman to set security headers. However, it must be explicitly enabled.
+Superset uses Flask-Talisman to set security headers, including a comprehensive Content Security Policy (CSP).
 
-> #### ⚠️ Important: Talisman is Disabled by Default
+> #### ℹ️ Talisman is Enabled by Default
 >
-> In Superset 4.0 and later, Talisman is disabled by default (`TALISMAN_ENABLED = False`). You **must** explicitly enable it in your `superset_config.py` for the security headers defined in `TALISMAN_CONFIG` to take effect.
+> `TALISMAN_ENABLED` defaults to `True` and ships with a strict default `TALISMAN_CONFIG` that includes CSP directives for `default-src`, `script-src`, `style-src`, and more. You can customize these directives in your `superset_config.py`. Set `TALISMAN_ENABLED = False` only if you handle security headers through a reverse proxy or other external mechanism.
 
-Here's the documentation section how how to set up Talisman: https://superset.apache.org/admin-docs/security/#content-security-policy-csp
+Here's the documentation section on how to set up Talisman: https://superset.apache.org/admin-docs/security/#content-security-policy-csp
 
 ### **Database Security**
 
